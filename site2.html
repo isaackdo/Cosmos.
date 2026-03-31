@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Planetário Interativo | Quiz & Galeria</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', 'Poppins', 'Arial', sans-serif;
+            background: radial-gradient(ellipse at 20% 30%, #0a0f2a, #010018);
+            color: #fff;
+            overflow-x: hidden;
+            min-height: 100vh;
+            position: relative;
+        }
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .star {
+            position: absolute;
+            background-color: #fff;
+            border-radius: 50%;
+            opacity: 0;
+            animation: twinkle 3s infinite alternate;
+        }
+        @keyframes twinkle {
+            0% { opacity: 0; transform: scale(0.5); }
+            100% { opacity: 0.8; transform: scale(1); }
+        }
+        .container {
+            position: relative;
+            z-index: 2;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        h1 {
+            text-align: center;
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #ffcc88, #ffaa66);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: 2px;
+        }
+        .sub {
+            text-align: center;
+            margin-bottom: 2rem;
+            color: #ccddee;
+            font-size: 1.1rem;
+        }
+        .planets-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.8rem;
+            margin-bottom: 3rem;
+        }
+        .planet-card {
+            background: rgba(20, 30, 55, 0.6);
+            backdrop-filter: blur(10px);
+            border-radius: 28px;
+            padding: 1.2rem;
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s;
+            cursor: pointer;
+            border: 1px solid rgba(255, 200, 100, 0.3);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+        .planet-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.5);
+            border-color: #ffaa66;
+        }
+        .planet-card img {
+            width: 120px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 50%;
+            margin-bottom: 1rem;
+            box-shadow: 0 0 15px rgba(255,170,100,0.5);
+            transition: transform 0.2s;
+            background: #1a1f2e;
+        }
+        .planet-card:hover img {
+            transform: scale(1.05);
+        }
+        .planet-card h3 {
+            font-size: 1.6rem;
+            margin-bottom: 0.5rem;
+            color: #ffcc88;
+        }
+        .planet-card p {
+            font-size: 0.85rem;
+            color: #ddd;
+            line-height: 1.4;
+        }
+        .btn-detail {
+            margin-top: 1rem;
+            background: #ffaa44;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-weight: bold;
+            color: #1a1f2e;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-detail:hover {
+            background: #ffcc66;
+            transform: scale(1.02);
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(8px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s;
+        }
+        .modal-content {
+            background: rgba(10, 20, 40, 0.95);
+            border-radius: 32px;
+            max-width: 500px;
+            width: 90%;
+            padding: 2rem;
+            text-align: center;
+            border: 1px solid #ffaa66;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            position: relative;
+        }
+        .modal-content img {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            margin-bottom: 1rem;
+            object-fit: cover;
+            background: #1a1f2e;
+        }
+        .modal-content h2 {
+            font-size: 2rem;
+            color: #ffcc88;
+        }
+        .close-modal {
+            position: absolute;
+            top: 16px;
+            right: 20px;
+            font-size: 28px;
+            cursor: pointer;
+            color: #ffaa66;
+        }
+        .quiz-section {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+            border-radius: 32px;
+            padding: 2rem;
+            margin-top: 2rem;
+            border: 1px solid rgba(255,200,100,0.3);
+        }
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .level-selector {
+            display: flex;
+            gap: 1rem;
+        }
+        .level-btn {
+            background: rgba(255,170,68,0.2);
+            border: 1px solid #ffaa66;
+            padding: 8px 20px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: bold;
+        }
+        .level-btn.active {
+            background: #ffaa66;
+            color: #0a0f2a;
+            box-shadow: 0 0 12px #ffaa66;
+        }
+        .quiz-question {
+            font-size: 1.4rem;
+            margin: 1.5rem 0;
+            text-align: center;
+        }
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            max-width: 500px;
+            margin: 0 auto 2rem;
+        }
+        .quiz-option {
+            background: rgba(30, 40, 70, 0.7);
+            padding: 12px 20px;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.2s;
+            border: 1px solid #88aaff;
+            text-align: center;
+        }
+        .quiz-option:hover {
+            background: #ffaa66;
+            color: #000;
+            border-color: #fff;
+        }
+        .next-btn, .reset-quiz {
+            background: #ffaa44;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 1rem;
+            transition: 0.2s;
+        }
+        .quiz-feedback {
+            text-align: center;
+            margin: 1rem 0;
+            font-size: 1.1rem;
+        }
+        .chart-container {
+            max-width: 400px;
+            margin: 2rem auto 0;
+            background: rgba(0,0,0,0.4);
+            padding: 1rem;
+            border-radius: 24px;
+        }
+        canvas {
+            max-height: 300px;
+            width: 100%;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            padding: 1rem;
+            font-size: 0.8rem;
+            color: #aaa;
+        }
+        @media (max-width: 700px) {
+            .container { padding: 1rem; }
+            h1 { font-size: 2rem; }
+            .planets-grid { gap: 1rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars" id="stars"></div>
+
+    <div class="container">
+        <h1>✨ SISTEMA SOLAR ✨</h1>
+        <div class="sub">Clique em um planeta para explorar | Teste seus conhecimentos no quiz</div>
+
+        <div class="planets-grid" id="planetsGrid"></div>
+
+        <div class="quiz-section">
+            <div class="quiz-header">
+                <h2>🌠 Quiz Planetário</h2>
+                <div class="level-selector" id="levelSelector">
+                    <div data-level="easy" class="level-btn active">🌱 Fácil</div>
+                    <div data-level="medium" class="level-btn">⚡ Médio</div>
+                    <div data-level="hard" class="level-btn">🔥 Difícil</div>
+                </div>
+            </div>
+            <div id="quizArea">
+                <div class="quiz-question" id="questionText">Carregando perguntas...</div>
+                <div class="quiz-options" id="optionsContainer"></div>
+                <div class="quiz-feedback" id="feedbackMsg"></div>
+                <div style="text-align: center;">
+                    <button class="next-btn" id="nextBtn">Próxima Pergunta</button>
+                    <button class="reset-quiz" id="resetQuizBtn" style="margin-left: 1rem;">🔄 Reiniciar Quiz</button>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="quizChart" width="400" height="300"></canvas>
+            </div>
+        </div>
+        <footer>Dados científicos atualizados | Imagens: NASA / ESA</footer>
+    </div>
+
+    <div id="planetModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <img id="modalImg" src="" alt="">
+            <h2 id="modalName"></h2>
+            <p id="modalDesc"></p>
+            <p id="modalExtra"></p>
+        </div>
+    </div>
+
+    <script>
+        // Nomes dos arquivos de imagem (todos na mesma pasta do HTML)
+        // Conforme listado: mercurio.jpg, venus.jpg, terra.jpg, marte.jpg, jupiter.jpg, saturno.jpg, urano.jpg, netuno.jpg
+        const planetsData = [
+            { name: "Mercúrio", img: "mercurio.jpg", desc: "Menor e mais próximo do Sol. Sem atmosfera, temperaturas extremas (-173°C a 427°C). Diâmetro: 4.879 km.", extra: "Um dia em Mercúrio dura 59 dias terrestres.", fallbackColor: "#bc9a6c" },
+            { name: "Vênus", img: "venus.jpg", desc: "Atmosfera densa de CO₂, efeito estufa descontrolado (462°C). Diâmetro: 12.104 km.", extra: "Gira ao contrário da maioria dos planetas.", fallbackColor: "#e6b856" },
+            { name: "Terra", img: "terra.jpg", desc: "Nosso lar, único com vida conhecida. Água líquida abundante. Diâmetro: 12.742 km.", extra: "Possui uma Lua que estabiliza a rotação.", fallbackColor: "#4c9eff" },
+            { name: "Marte", img: "marte.jpg", desc: "Planeta vermelho, maior vulcão (Olympus Mons). Diâmetro: 6.779 km.", extra: "Tem duas luas: Fobos e Deimos.", fallbackColor: "#c46b3e" },
+            { name: "Júpiter", img: "jupiter.jpg", desc: "Gigante gasoso, maior planeta. Diâmetro: 139.820 km.", extra: "Possui a Grande Mancha Vermelha, uma tempestade gigante.", fallbackColor: "#d8a27a" },
+            { name: "Saturno", img: "saturno.jpg", desc: "Famoso pelos anéis de gelo e rocha. Diâmetro: 116.460 km.", extra: "Tem mais de 80 luas conhecidas.", fallbackColor: "#e8cfb0" },
+            { name: "Urano", img: "urano.jpg", desc: "Gigante gelado, eixo inclinado 98°. Diâmetro: 50.724 km.", extra: "Gira praticamente de lado.", fallbackColor: "#b0e0e6" },
+            { name: "Netuno", img: "netuno.jpg", desc: "Ventos supersônicos (2.100 km/h). Diâmetro: 49.244 km.", extra: "Azul intenso devido ao metano na atmosfera.", fallbackColor: "#4169e1" }
+        ];
+
+        // Função para criar uma imagem fallback (círculo colorido)
+        function createFallbackImage(color, name) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 200;
+            canvas.height = 200;
+            const ctx = canvas.getContext('2d');
+            ctx.beginPath();
+            ctx.arc(100, 100, 90, 0, 2 * Math.PI);
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.strokeStyle = '#ffaa66';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 20px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(name.charAt(0), 100, 100);
+            return canvas.toDataURL();
+        }
+
+        // Gerar grid de planetas
+        const gridContainer = document.getElementById('planetsGrid');
+        planetsData.forEach(planet => {
+            const card = document.createElement('div');
+            card.className = 'planet-card';
+            const img = document.createElement('img');
+            img.src = planet.img;
+            img.alt = planet.name;
+            img.loading = "lazy";
+            // Fallback se a imagem não carregar
+            img.onerror = () => {
+                img.src = createFallbackImage(planet.fallbackColor, planet.name);
+            };
+            card.appendChild(img);
+            const h3 = document.createElement('h3');
+            h3.textContent = planet.name;
+            card.appendChild(h3);
+            const p = document.createElement('p');
+            p.textContent = planet.desc.substring(0, 80) + '...';
+            card.appendChild(p);
+            const btn = document.createElement('button');
+            btn.className = 'btn-detail';
+            btn.textContent = 'Ver detalhes';
+            btn.setAttribute('data-name', planet.name);
+            card.appendChild(btn);
+            gridContainer.appendChild(card);
+        });
+
+        // Modal interação
+        const modal = document.getElementById('planetModal');
+        const modalImg = document.getElementById('modalImg');
+        const modalName = document.getElementById('modalName');
+        const modalDesc = document.getElementById('modalDesc');
+        const modalExtra = document.getElementById('modalExtra');
+        const closeModal = document.querySelector('.close-modal');
+
+        function openModal(planet) {
+            modalImg.src = planet.img;
+            modalImg.onerror = () => {
+                modalImg.src = createFallbackImage(planet.fallbackColor, planet.name);
+            };
+            modalName.textContent = planet.name;
+            modalDesc.textContent = planet.desc;
+            modalExtra.textContent = planet.extra;
+            modal.style.display = 'flex';
+        }
+
+        document.querySelectorAll('.btn-detail').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const planetName = btn.getAttribute('data-name');
+                const planet = planetsData.find(p => p.name === planetName);
+                if (planet) openModal(planet);
+            });
+        });
+
+        closeModal.addEventListener('click', () => {
+            modal.style.display = 'none';
+        });
+        window.addEventListener('click', (e) => {
+            if (e.target === modal) modal.style.display = 'none';
+        });
+
+        // ---------- QUIZ ----------
+        const questionsDB = {
+            easy: [
+                { q: "Qual planeta é conhecido como 'Planeta Vermelho'?", options: ["Marte", "Júpiter", "Vênus", "Saturno"], correct: 0 },
+                { q: "Qual é o maior planeta do Sistema Solar?", options: ["Saturno", "Netuno", "Júpiter", "Urano"], correct: 2 },
+                { q: "Qual planeta tem os anéis mais visíveis?", options: ["Júpiter", "Saturno", "Urano", "Netuno"], correct: 1 },
+                { q: "Qual planeta é o mais próximo do Sol?", options: ["Vênus", "Marte", "Mercúrio", "Terra"], correct: 2 },
+                { q: "A Terra é o ____ planeta a partir do Sol.", options: ["terceiro", "quarto", "segundo", "quinto"], correct: 0 }
+            ],
+            medium: [
+                { q: "Qual planeta possui a maior quantidade de luas conhecidas?", options: ["Júpiter", "Saturno", "Urano", "Netuno"], correct: 1 },
+                { q: "Vênus gira em torno do seu eixo em direção contrária à maioria. Isso é chamado de:", options: ["Rotação retrógrada", "Inclinação axial", "Translação invertida", "Órbita excêntrica"], correct: 0 },
+                { q: "Qual planeta é conhecido por ter uma tempestade chamada 'Grande Mancha Vermelha'?", options: ["Netuno", "Urano", "Júpiter", "Saturno"], correct: 2 },
+                { q: "O planeta mais distante do Sol é:", options: ["Urano", "Netuno", "Plutão", "Saturno"], correct: 1 },
+                { q: "Qual destes planetas é um gigante gasoso?", options: ["Marte", "Vênus", "Júpiter", "Mercúrio"], correct: 2 }
+            ],
+            hard: [
+                { q: "Qual planeta tem a atmosfera mais densa e uma pressão superficial 92 vezes maior que a da Terra?", options: ["Vênus", "Júpiter", "Titã (lua)", "Marte"], correct: 0 },
+                { q: "O Monte Olimpo, o maior vulcão do Sistema Solar, está localizado em:", options: ["Marte", "Terra", "Vênus", "Io"], correct: 0 },
+                { q: "Qual planeta possui o dia mais curto (período de rotação)?", options: ["Júpiter", "Saturno", "Netuno", "Mercúrio"], correct: 0 },
+                { q: "O nome do satélite natural de Saturno que possui uma atmosfera densa e lagos de metano é:", options: ["Europa", "Titã", "Encélado", "Tritão"], correct: 1 },
+                { q: "Qual planeta foi reclassificado como planeta anão em 2006?", options: ["Ceres", "Plutão", "Eris", "Makemake"], correct: 1 }
+            ]
+        };
+
+        let currentLevel = 'easy';
+        let currentQuestions = [...questionsDB.easy];
+        let currentIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        const levelBtns = document.querySelectorAll('.level-btn');
+        const questionText = document.getElementById('questionText');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const nextBtn = document.getElementById('nextBtn');
+        const resetQuizBtn = document.getElementById('resetQuizBtn');
+        const feedbackMsg = document.getElementById('feedbackMsg');
+        let chart;
+
+        function initChart() {
+            const ctx = document.getElementById('quizChart').getContext('2d');
+            if (chart) chart.destroy();
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Acertos', 'Erros'],
+                    datasets: [{
+                        label: 'Desempenho',
+                        data: [score, currentQuestions.length - score],
+                        backgroundColor: ['#44cc88', '#ff8866'],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1, color: '#ddd' } },
+                        x: { ticks: { color: '#fff' } }
+                    },
+                    plugins: { legend: { labels: { color: '#fff' } } }
+                }
+            });
+        }
+
+        function updateChart() {
+            if (chart) {
+                chart.data.datasets[0].data = [score, currentQuestions.length - score];
+                chart.update();
+            } else {
+                initChart();
+            }
+        }
+
+        function loadQuestions() {
+            switch (currentLevel) {
+                case 'easy': currentQuestions = [...questionsDB.easy]; break;
+                case 'medium': currentQuestions = [...questionsDB.medium]; break;
+                case 'hard': currentQuestions = [...questionsDB.hard]; break;
+                default: currentQuestions = [...questionsDB.easy];
+            }
+            currentIndex = 0;
+            score = 0;
+            answered = false;
+            feedbackMsg.innerHTML = '';
+            updateChart();
+            displayQuestion();
+        }
+
+        function displayQuestion() {
+            if (currentIndex >= currentQuestions.length) {
+                questionText.innerText = `🎉 Quiz concluído! Você acertou ${score} de ${currentQuestions.length} perguntas. 🎉`;
+                optionsContainer.innerHTML = '';
+                nextBtn.style.display = 'none';
+                resetQuizBtn.style.display = 'inline-block';
+                feedbackMsg.innerHTML = '<span style="color:#ffcc88;">Parabéns! Reinicie para jogar novamente.</span>';
+                return;
+            }
+            nextBtn.style.display = 'inline-block';
+            resetQuizBtn.style.display = 'inline-block';
+            const q = currentQuestions[currentIndex];
+            questionText.innerText = `${currentIndex+1}. ${q.q}`;
+            optionsContainer.innerHTML = '';
+            q.options.forEach((opt, idx) => {
+                const optDiv = document.createElement('div');
+                optDiv.className = 'quiz-option';
+                optDiv.innerText = opt;
+                optDiv.addEventListener('click', () => handleAnswer(idx, optDiv));
+                optionsContainer.appendChild(optDiv);
+            });
+            answered = false;
+            feedbackMsg.innerHTML = '';
+        }
+
+        function handleAnswer(selectedIdx, element) {
+            if (answered) return;
+            const isCorrect = (selectedIdx === currentQuestions[currentIndex].correct);
+            if (isCorrect) {
+                score++;
+                feedbackMsg.innerHTML = '<span style="color:#88ff88;">✅ Correto!</span>';
+                element.style.backgroundColor = '#44aa44';
+            } else {
+                feedbackMsg.innerHTML = `<span style="color:#ff8888;">❌ Errado! Resposta correta: ${currentQuestions[currentIndex].options[currentQuestions[currentIndex].correct]}</span>`;
+                element.style.backgroundColor = '#aa4444';
+            }
+            answered = true;
+            updateChart();
+            const allOpts = document.querySelectorAll('.quiz-option');
+            allOpts.forEach(opt => opt.style.pointerEvents = 'none');
+        }
+
+        function nextQuestion() {
+            if (!answered && currentIndex < currentQuestions.length) {
+                feedbackMsg.innerHTML = '<span style="color:#ffaa66;">⚠️ Responda a pergunta antes de continuar.</span>';
+                return;
+            }
+            currentIndex++;
+            displayQuestion();
+        }
+
+        function resetQuiz() {
+            loadQuestions();
+        }
+
+        levelBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                levelBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentLevel = btn.getAttribute('data-level');
+                loadQuestions();
+            });
+        });
+
+        nextBtn.addEventListener('click', nextQuestion);
+        resetQuizBtn.addEventListener('click', resetQuiz);
+
+        loadQuestions();
+        initChart();
+
+        // Fundo animado (estrelas)
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            const starCount = 300;
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.classList.add('star');
+                const size = Math.random() * 3 + 1;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.top = `${Math.random() * 100}%`;
+                star.style.animationDelay = `${Math.random() * 5}s`;
+                star.style.animationDuration = `${Math.random() * 3 + 2}s`;
+                starsContainer.appendChild(star);
+            }
+        }
+        createStars();
+
+        // Clique no card para abrir detalhes
+        document.querySelectorAll('.planet-card').forEach(card => {
+            card.addEventListener('click', (e) => {
+                if (e.target.tagName !== 'BUTTON') {
+                    const btn = card.querySelector('.btn-detail');
+                    if (btn) btn.click();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
